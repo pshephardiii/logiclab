@@ -94,6 +94,10 @@ No AWS resources, GitHub settings, deployment branch, credentials or DNS records
 
 Validation: 19 release tests passed using mocked AWS/smoke operations, covering ordering, hashes, immutable retries, initial/denied reads, revision races, partial failures, stack/configuration boundaries and policy scope. The local plan command passed without AWS credentials or calls. All four sandbox templates passed `cfn-lint 1.61.0`; CI and both new workflows passed `actionlint 1.7.12` (without optional ShellCheck integration). Formatting, whitespace and changed local Markdown file targets passed. No live account-policy simulation, OIDC exchange with AWS, real S3 upload, Lambda update, hosted smoke or remote CI run was performed. Those remain deliberate external steps after review/merge; local mock success does not certify actual cloud permissions or pricing eligibility.
 
+## Branch closeout
+
+Final verification passed workspace type checks, 3,294 tests, full and practice-only frontend builds, 27 artifact/release checks and 348 PostgreSQL checks, plus local Chrome and template/workflow validation. See the [verification record](../verification/practice-sandbox-preparation-verification.md) for actual evidence and limits. After review/merge, follow the [operator walkthrough](../deployment/practice-sandbox-runbook.md) with the user; no provisioning or external configuration has been performed. Suggested rollout-fix branch `040-chore-practice-sandbox-rollout` remains provisional.
+
 ## Outputs and runtime requirements
 
 - Frontend: `apps/web/dist`, static assets built by Vite. Configure SPA fallback once client-side routes exist.
