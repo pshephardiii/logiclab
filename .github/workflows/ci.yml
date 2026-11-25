@@ -19,9 +19,10 @@ jobs:
         env:
           PRODUCT_EXPOSURE: full
       - run: npm run sandbox:test:api
-      - run: npm run build -w @logiclab/web
+      - run: npm run sandbox:test:web
         env:
-          PRODUCT_EXPOSURE: practice-only
+          PRODUCT_EXPOSURE: full
+          VITE_API_URL: https://must-not-be-used.example
   database:
     runs-on: ubuntu-latest
     services:

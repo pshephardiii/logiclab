@@ -20,6 +20,8 @@
     "check": "npm run typecheck && npm test && npm run build",
     "sandbox:build:api": "npm run build -w @logiclab/contracts && npm run build -w @logiclab/logic-engine && node scripts/build-practice-api.mjs",
     "sandbox:test:api": "npm run sandbox:build:api && node --test scripts/practice-api-artifact.test.mjs",
+    "sandbox:build:web": "npm run build -w @logiclab/contracts && npm run build -w @logiclab/logic-engine && node scripts/build-practice-web.mjs",
+    "sandbox:test:web": "npm run sandbox:build:web && node --test scripts/practice-web-artifact.test.mjs",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
