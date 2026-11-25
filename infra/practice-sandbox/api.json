@@ -15,7 +15,7 @@
     "ArtifactKey": {
       "Type": "String",
       "AllowedPattern": "practice-api-[a-f0-9]{64}\\.zip",
-      "Description": "Content-addressed ZIP name from dist/practice-api/manifest.json. Never overwrite a release object."
+      "Description": "Initial code ZIP, or the CURRENT released ZIP before any later infrastructure update. Routine GitHub releases update code directly; synchronize this parameter before manual stack updates."
     }
   },
   "Resources": {
@@ -142,6 +142,7 @@
       "Value": { "Fn::GetAtt": ["PracticeApi", "ApiEndpoint"] }
     },
     "FunctionName": { "Value": { "Ref": "PracticeFunction" } },
+    "ExecutionRoleArn": { "Value": { "Fn::GetAtt": ["ExecutionRole", "Arn"] } },
     "FunctionLogs": { "Value": { "Ref": "FunctionLogs" } },
     "ApiId": { "Value": { "Ref": "PracticeApi" } }
   }

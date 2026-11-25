@@ -19,6 +19,7 @@ jobs:
         env:
           PRODUCT_EXPOSURE: full
       - run: npm run sandbox:test:api
+      - run: npm run sandbox:test:release
       - run: npm run sandbox:test:web
         env:
           PRODUCT_EXPOSURE: full
