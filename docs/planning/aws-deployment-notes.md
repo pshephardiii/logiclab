@@ -35,6 +35,26 @@ Validation: API type checking/build and 33 focused Lambda/exposure/startup tests
 
 The adapter adds no runtime dependencies of its own; Lambda type definitions are a development dependency. An npm audit during installation reported 18 moderate findings in the existing Jest/glob/minimatch development-tool chain, with no finding on the new adapter. No broad dependency update or force fix was included. Review the development advisories separately before release; this check does not establish that the full dependency tree is vulnerability-free.
 
+### Slice 2 — self-contained API package and infrastructure foundation
+
+`npm run sandbox:build:api` builds the matching contracts/engine and bundles the practice Lambda into a single CommonJS `index.js`. ZIP packaging requires `zip` on PATH. Output lives only under ignored `dist/practice-api/`: the ZIP, a SHA-256 manifest, bundle metadata and the unpacked handler. The ZIP contains only the handler, not source maps, `.env` files, development tools or workspace symlinks. The build rejects database/persistence, account-service routes, MikroORM/AWS SDK code and non-builtin external imports. Shared logging/public route composition now lives in `services/api/src/bootstrap/http-app.ts`, preserving full-product registration order while allowing the practice entry to avoid importing the other route groups.
+
+`npm run sandbox:test:api` builds and tests that actual ZIP, using `unzip` on PATH. The test extracts it into a temporary directory outside the repo, with no node_modules or NODE_PATH, then invokes it under production configuration. It exercises table generation/solutions/checking, health/metadata, malformed input, private-route denial, credential logging and invalid exposure. CI now includes this check; no deployment permissions are added.
+
+The reviewable backend template is `infra/practice-sandbox/api.json`, ordinary CloudFormation with no SAM transform. It defines:
+
+- Node.js 24 Lambda, 256 MiB, ten-second timeout, two reserved concurrent executions, and fixed `NODE_ENV=production` / `PRODUCT_EXPOSURE=practice-only`.
+- An execution role limited to writing its own precreated log streams. It has no database, Cognito, S3 or other application permissions.
+- HTTP API payload format 2.0, `/api/{proxy+}` forwarding, a default stage with two requests/second and a burst of five, and API-scoped Lambda invocation permission. Fastify remains authoritative for its public route allowlist and input validation.
+- Function/API logs with seven-day retention. API access logs omit credentials, bodies and query strings. Throttling and concurrency reduce exposure to excess work but are not hard spending caps.
+- Parameters for a same-region private artifact bucket, a unique resource prefix and the content-addressed ZIP key from the manifest. The bucket must exist before this stack is created; it is not created by this template. Preserve release objects for rollback rather than overwriting them.
+
+The API's execute-api endpoint remains public for the later CloudFront origin. That is intentional for this anonymous stateless service; hiding it behind a CDN is not authentication. There is no permissive CORS setting. Reserved concurrency requires sufficient available account quota, which must be checked during the walkthrough. These conservative limits are provisional until real hosted latency/capacity is measured.
+
+This template is **not the complete website deployment**: it creates no S3 frontend, CloudFront distribution, certificate, DNS record, artifact bucket or GitHub role. No deploy command has been run. Next prepare the frontend/CDN template and build, choose CDN pricing, then assemble cost review and the explicit GitHub/AWS/DNS walkthrough before provisioning. Real AWS behavior, deployment-role permissions and runtime performance still require a hosted check.
+
+Validation: all 1,284 API tests, API type checking/build, the three real artifact/infrastructure tests, formatting, whitespace and local Markdown targets passed. Repeated local builds produced the same ZIP digest (433,551 bytes). `cfn-lint 1.61.0` validated the backend template locally using an isolated temporary tool installation; no AWS account calls or resource creation were needed. The committed CI step is prepared but remote CI was not queried. No database, frontend/browser or Linux Lambda runtime run was repeated in this backend packaging slice; the isolated artifact smoke used local Node.js 24. Existing Jest VM-module/development dependency advisories remain.
+
 ## Outputs and runtime requirements
 
 - Frontend: `apps/web/dist`, static assets built by Vite. Configure SPA fallback once client-side routes exist.

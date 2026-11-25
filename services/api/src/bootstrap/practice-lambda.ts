@@ -1,7 +1,7 @@
 import awsLambdaFastify from '@fastify/aws-lambda';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ProductExposure } from '@logiclab/contracts/product-exposure';
-import { buildApp } from '../app';
+import { createHttpApp, registerPracticeRoutes } from './http-app';
 import { readProductExposureConfig } from '../config/product-exposure';
 
 /** Build only the stateless practice API; full-product dependency factories never run here. */
@@ -12,10 +12,8 @@ export function createPracticeLambdaHandler(env: NodeJS.ProcessEnv) {
   if (exposure !== ProductExposure.PracticeOnly)
     throw new Error('Sandbox Lambda requires PRODUCT_EXPOSURE=practice-only.');
 
-  const app = buildApp({
-    productExposure: exposure,
-    logger: env.NODE_ENV !== 'test',
-  });
+  const app = createHttpApp(env.NODE_ENV !== 'test');
+  registerPracticeRoutes(app, exposure);
 
   // The adapter dispatches through Fastify injection, without opening a listening socket.
   return awsLambdaFastify<APIGatewayProxyEventV2>(app, {
