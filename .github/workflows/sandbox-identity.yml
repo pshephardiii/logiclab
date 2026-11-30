@@ -1,0 +1,24 @@
+name: Sandbox identity check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity:
+    if: github.ref == 'refs/heads/deployment'
+    runs-on: ubuntu-latest
+    environment: sandbox
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+            if (claims.aud !== 'sts.amazonaws.com' || !claims.sub.endsWith(':environment:sandbox')) {
+              throw new Error('Unexpected sandbox identity.');
+            }
+            await core.summary.addHeading('Sandbox trust values')
+              .addCodeBlock(JSON.stringify({ audience: claims.aud, subject: claims.sub }, null, 2), 'json').write();

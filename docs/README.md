@@ -9,6 +9,7 @@ Documentation is grouped by purpose:
 | [architecture/](architecture/) | Package boundaries, request/data flows, and implementation tradeoffs                   |
 | [planning/](planning/)         | Product direction, proposed data model, delivery roadmap, and AWS deployment direction |
 | [development/](development/)   | Local PostgreSQL/DBeaver, Cognito configuration, and GitHub setup                      |
+| [deployment/](deployment/)     | Reviewed sandbox setup, release promotion, domain and recovery instructions            |
 | [api/](api/)                   | Authentication, classroom, problem, assignment, and student-work contracts             |
 | [conventions/](conventions/)   | Codebase structure/style and numbered branch workflow                                  |
 | [qa/](qa/)                     | Manual test instructions, case results, findings and fix history                       |
@@ -60,6 +61,10 @@ Documentation is grouped by purpose:
 - [Local isolated demo](development/public-demo.md)
 - [Reviewer walkthrough](development/demo-walkthrough.md)
 - [GitHub setup](development/github-setup.md)
+
+## Deployment
+
+- [Practice sandbox setup and release walkthrough](deployment/practice-sandbox-runbook.md)
 
 ## API reference
 

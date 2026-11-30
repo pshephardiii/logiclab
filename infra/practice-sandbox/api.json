@@ -1,0 +1,149 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "LogicLab practice-only Lambda and HTTP API. Review costs and permissions before deployment. No database, account services or CDN.",
+  "Parameters": {
+    "ResourcePrefix": {
+      "Type": "String",
+      "Default": "logiclab-sandbox",
+      "AllowedPattern": "[a-z][a-z0-9-]{2,39}",
+      "Description": "Unique prefix for this sandbox within the account/region."
+    },
+    "ArtifactBucket": {
+      "Type": "String",
+      "Description": "Existing private artifact bucket in the same region as this stack."
+    },
+    "ArtifactKey": {
+      "Type": "String",
+      "AllowedPattern": "practice-api-[a-f0-9]{64}\\.zip",
+      "Description": "Initial code ZIP, or the CURRENT released ZIP before any later infrastructure update. Routine GitHub releases update code directly; synchronize this parameter before manual stack updates."
+    }
+  },
+  "Resources": {
+    "FunctionLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/${ResourcePrefix}-practice-api" },
+        "RetentionInDays": 7
+      }
+    },
+    "ExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": { "Service": "lambda.amazonaws.com" },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "WriteOwnLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": { "Fn::GetAtt": ["FunctionLogs", "Arn"] }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "PracticeFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": { "Fn::Sub": "${ResourcePrefix}-practice-api" },
+        "Runtime": "nodejs24.x",
+        "Handler": "index.handler",
+        "Architectures": ["x86_64"],
+        "MemorySize": 256,
+        "Timeout": 10,
+        "ReservedConcurrentExecutions": 2,
+        "Role": { "Fn::GetAtt": ["ExecutionRole", "Arn"] },
+        "Code": { "S3Bucket": { "Ref": "ArtifactBucket" }, "S3Key": { "Ref": "ArtifactKey" } },
+        "Environment": {
+          "Variables": { "NODE_ENV": "production", "PRODUCT_EXPOSURE": "practice-only" }
+        },
+        "LoggingConfig": { "LogGroup": { "Ref": "FunctionLogs" } }
+      }
+    },
+    "PracticeApi": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Properties": {
+        "Name": { "Fn::Sub": "${ResourcePrefix}-practice" },
+        "ProtocolType": "HTTP",
+        "DisableExecuteApiEndpoint": false
+      }
+    },
+    "LambdaIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": { "Ref": "PracticeApi" },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": { "Fn::GetAtt": ["PracticeFunction", "Arn"] },
+        "PayloadFormatVersion": "2.0",
+        "TimeoutInMillis": 12000
+      }
+    },
+    "PracticeRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": { "Ref": "PracticeApi" },
+        "RouteKey": "ANY /api/{proxy+}",
+        "AuthorizationType": "NONE",
+        "Target": { "Fn::Join": ["/", ["integrations", { "Ref": "LambdaIntegration" }]] }
+      }
+    },
+    "ApiInvokePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "PracticeFunction" },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceAccount": { "Ref": "AWS::AccountId" },
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PracticeApi}/*/*/api/*"
+        }
+      }
+    },
+    "ApiLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/logiclab/${ResourcePrefix}/http-api" },
+        "RetentionInDays": 7
+      }
+    },
+    "DefaultStage": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "DependsOn": ["PracticeRoute", "ApiInvokePermission"],
+      "Properties": {
+        "ApiId": { "Ref": "PracticeApi" },
+        "StageName": "$default",
+        "AutoDeploy": true,
+        "DefaultRouteSettings": { "ThrottlingBurstLimit": 5, "ThrottlingRateLimit": 2 },
+        "AccessLogSettings": {
+          "DestinationArn": { "Fn::GetAtt": ["ApiLogs", "Arn"] },
+          "Format": "{\"requestId\":\"$context.requestId\",\"status\":\"$context.status\",\"routeKey\":\"$context.routeKey\",\"responseLength\":\"$context.responseLength\"}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ApiOrigin": {
+      "Description": "Origin URL for the future CloudFront /api/* behavior. Public stateless API; not an authenticated origin.",
+      "Value": { "Fn::GetAtt": ["PracticeApi", "ApiEndpoint"] }
+    },
+    "FunctionName": { "Value": { "Ref": "PracticeFunction" } },
+    "ExecutionRoleArn": { "Value": { "Fn::GetAtt": ["ExecutionRole", "Arn"] } },
+    "FunctionLogs": { "Value": { "Ref": "FunctionLogs" } },
+    "ApiId": { "Value": { "Ref": "PracticeApi" } }
+  }
+}
