@@ -27,6 +27,61 @@ function setup(definition = derivationDefinition) {
   );
   return { user: userEvent.setup(), onSave };
 }
+
+function setupCitedProof() {
+  const premiseIds = [crypto.randomUUID(), crypto.randomUUID()];
+  const lineIds = [crypto.randomUUID(), crypto.randomUUID()];
+  const inferenceId = crypto.randomUUID();
+  const proof: FitchProof = {
+    proofVersion: 1,
+    format: 'fitch',
+    blocks: [],
+    steps: [
+      {
+        kind: 'premise',
+        id: lineIds[0]!,
+        blockId: null,
+        formula: 'P',
+        premiseId: premiseIds[0]!,
+      },
+      {
+        kind: 'premise',
+        id: lineIds[1]!,
+        blockId: null,
+        formula: 'P → Q',
+        premiseId: premiseIds[1]!,
+      },
+      {
+        kind: 'inference',
+        id: inferenceId,
+        blockId: null,
+        formula: 'Q',
+        ruleId: 'implication_elimination',
+        lineReferences: [...lineIds],
+        subproofReferences: [],
+      },
+    ],
+  };
+  const original = structuredClone(proof);
+
+  // Exercise citation identity from saved work; proof construction is covered separately.
+  const view = setup({
+    ...derivationDefinition,
+    premises: [
+      { id: premiseIds[0]!, formula: 'P' },
+      { id: premiseIds[1]!, formula: 'P → Q' },
+    ],
+    conclusion: 'Q',
+    rules: [
+      { id: 'implication_elimination', label: 'MP' },
+      { id: 'excluded_middle', label: 'Excluded middle' },
+    ],
+    referenceProof: proof,
+  });
+
+  return { ...view, proof: original, lineIds, inferenceId };
+}
+
 async function conditionalProof() {
   const view = setup();
   const { user } = view;
@@ -64,49 +119,24 @@ test('authors, locally checks and saves a valid single-assumption conditional pr
 });
 
 test('line insertion/deletion preserve selected citation IDs and expose missing targets', async () => {
-  const p = crypto.randomUUID();
-  const implication = crypto.randomUUID();
-  const { user, onSave } = setup({
-    ...derivationDefinition,
-    premises: [
-      { id: p, formula: 'P' },
-      { id: implication, formula: 'P -> Q' },
-    ],
-    conclusion: 'Q',
-    rules: [
-      { id: 'implication_elimination', label: 'MP' },
-      { id: 'excluded_middle', label: 'Excluded middle' },
-    ],
-  });
-  await user.click(screen.getByRole('button', { name: 'Start reference proof' }));
-  await user.type(screen.getByLabelText('Formula for line 3'), 'Q');
-  await user.selectOptions(screen.getByLabelText('Rule for line 3'), 'implication_elimination');
-  const first = screen.getByLabelText('Line 3 citation 1') as HTMLSelectElement;
-  const ids = Array.from(first.options)
-    .filter((option) => option.value && !option.disabled)
-    .map((option) => option.value);
-  await user.selectOptions(first, ids[0]!);
-  await user.selectOptions(screen.getByLabelText('Line 3 citation 2'), ids[1]!);
-  await user.click(screen.getByRole('button', { name: 'Add line' }));
+  const { user, onSave, lineIds, inferenceId } = setupCitedProof();
   await user.click(screen.getByRole('button', { name: 'Check current proof' }));
   expect(screen.getByRole('status')).toHaveTextContent('accepted');
   await lineAction(user, 1, 'Insert before line 1');
-  await user.type(screen.getByLabelText('Formula for line 1'), 'P v !P');
+  await user.click(screen.getByLabelText('Formula for line 1'));
+  await user.paste('P v !P');
   await user.selectOptions(screen.getByLabelText('Rule for line 1'), 'excluded_middle');
   await user.click(screen.getByRole('button', { name: 'Add line' }));
   await lineAction(user, 4, 'Edit line 4');
-  expect(screen.getByLabelText('Line 4 citation 1')).toHaveValue(ids[0]);
-  expect(screen.getByLabelText('Line 4 citation 2')).toHaveValue(ids[1]);
-  await lineAction(user, 2, 'Edit line 2');
-  await lineAction(user, 2, 'Delete line 2');
-  await user.click(screen.getByRole('button', { name: 'Keep reference work' }));
-  await lineAction(user, 4, 'Edit line 4');
-  expect(screen.getByLabelText('Formula for line 4')).toHaveValue('Q');
+  expect(screen.getByLabelText('Line 4 citation 1')).toHaveValue(lineIds[0]);
+  expect(screen.getByLabelText('Line 4 citation 2')).toHaveValue(lineIds[1]);
   await lineAction(user, 2, 'Edit line 2');
   await lineAction(user, 2, 'Delete line 2');
   await user.click(screen.getByRole('button', { name: 'Confirm deletion' }));
   await lineAction(user, 3, 'Edit line 3');
-  expect(screen.getByLabelText('Line 3 citation 1')).toHaveValue(ids[0]);
+  expect(screen.getByLabelText('Formula for line 3')).toHaveValue('Q');
+  expect(screen.getByLabelText('Line 3 citation 1')).toHaveValue(lineIds[0]);
+  expect(screen.getByLabelText('Line 3 citation 2')).toHaveValue(lineIds[1]);
   expect(
     within(screen.getByLabelText('Line 3 citation 1')).getByRole('option', {
       name: /Missing or unavailable/,
@@ -116,7 +146,27 @@ test('line insertion/deletion preserve selected citation IDs and expose missing 
   const value = onSave.mock.calls[0]![0].definition;
   if (value.type !== 'derivation' || value.format !== 'fitch')
     throw new Error('Expected Fitch derivation');
-  expect(value.referenceProof!.steps[2]).toMatchObject({ lineReferences: ids });
+  expect(value.referenceProof!.steps).toHaveLength(3);
+  expect(value.referenceProof!.steps[2]).toMatchObject({
+    id: inferenceId,
+    lineReferences: lineIds,
+  });
+  expect(value.referenceProof!.steps.some((step) => step.id === lineIds[0])).toBe(false);
+});
+
+test('cancelling selected-line deletion retains the saved proof and its citations', async () => {
+  const { user, onSave, proof, lineIds } = setupCitedProof();
+  await lineAction(user, 1, 'Edit line 1');
+  await lineAction(user, 1, 'Delete line 1');
+  await user.click(screen.getByRole('button', { name: 'Keep reference work' }));
+  expect(screen.getByLabelText('Formula for line 1')).toHaveValue('P');
+  await lineAction(user, 3, 'Edit line 3');
+  expect(screen.getByLabelText('Formula for line 3')).toHaveValue('Q');
+  expect(screen.getByLabelText('Line 3 citation 1')).toHaveValue(lineIds[0]);
+  expect(screen.getByLabelText('Line 3 citation 2')).toHaveValue(lineIds[1]);
+  expect(onSave).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(onSave.mock.calls[0]![0].definition).toMatchObject({ referenceProof: proof });
 });
 
 test('subproof deletion is explicit, removes its lines and leaves surviving subproof citations unresolved', async () => {
