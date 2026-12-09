@@ -2,6 +2,8 @@
 
 Agreed November 23, 2026. This supersedes the earlier requirement to finish the demo teaching-flow and genuine-account UI audits before an initial portfolio sandbox. Those product areas remain local and under development; they are not deleted.
 
+Current next steps — December 9, 2026: the practice sandbox and separate portfolio have been deployed during the user-guided rollout. The next substantial LogicLab release is the [demo teaching flow and AI-assisted review](demo-teaching-release.md), delivered through separate instructor, student, review, AI, guided-example and release-verification branches. Genuine-account exposure remains a later milestone. The sequence and slice notes below retain their historical scope; the new plan governs subsequent work and does not change the running practice release.
+
 ## Release sequence
 
 1. Finish `036-feat-formula-grouping-and-decomposition`, including the agreed grouping behavior, compatibility decisions and focused cross-method verification.
@@ -23,13 +25,15 @@ Full local mode continues supporting existing accounts, demo visitors, assignmen
 
 ## Source control and release promotion
 
+Repository workflow check — December 9, 2026: pushes and pull requests run [CI](../../.github/workflows/ci.yml), including local sandbox artifact tests; those jobs do not publish to AWS. [Release practice sandbox](../../.github/workflows/sandbox-release.yml) has only a manual `workflow_dispatch` trigger and accepts only `deployment`, with a main-history and successful exact-commit CI gate. Merging/pushing to `main`, or advancing `deployment`, does not automatically release the sandbox. A release requires a deliberate manual workflow run.
+
 `main` remains the integration branch for ongoing local product work, with ordinary feature branches merged into it. Use a long-lived `deployment` branch as the intended release-promotion point, advancing it from tested snapshots of `main` only when ready to publish. Configure hosting to deploy that branch rather than every merge to `main`. Individual feature commits/branch-size adjustments do not need to redeploy the sandbox.
 
 Keep application code and environment configuration shared; do not accumulate a separate deployment implementation or commit environment secrets into the promotion branch. Agree CI checks, deployment triggers, commit/tag traceability and rollback before creating or wiring it. Manual promotion of a chosen commit may replace the branch if the selected hosting platform makes that simpler, but it must preserve deliberate release control. No deployment branch or automated hosting is created by this planning update.
 
 ## Deferred product work
 
-After the practice release and initial portfolio work, continue the demo teaching-flow and genuine-account product UI audits before publicly enabling those areas. Keep the existing assignment list/settings/due-date backlog and wider QA findings. A practice-only portfolio release is not sign-off on the instructor platform, account/billing journeys or exhaustive browser/accessibility coverage.
+After the practice release and initial portfolio work, prioritize the [expanded demo teaching release](demo-teaching-release.md). Improve instructor/student workspaces, assignment lists/settings/due dates, attempts and review in focused branches, then add bounded AI-assisted review and seeded cross-role walkthroughs. Preserve the wider QA findings and require explicit demo-only exposure/hosting preparation before public rollout. Genuine-account product UI/auth/billing audits follow before enabling those areas. A practice-only portfolio release is not sign-off on the instructor platform, account/billing journeys or exhaustive browser/accessibility coverage.
 
 ## Branch 037 — slice 1: exposure configuration foundation
 
