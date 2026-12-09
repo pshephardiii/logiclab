@@ -4,6 +4,8 @@ Decision record · October 12, 2026
 
 This document records the product decisions agreed in our planning conversation. It guides the [implementation plan](initial-implementation-plan.md); where that plan still lists a resolved question, use the decisions here. These are intended behaviors, not claims that the features already exist.
 
+Next release direction — December 9, 2026: expand beyond the hosted practice experience with the [demo teaching flow and AI-assisted review](demo-teaching-release.md). Deliver instructor/student UI, assignment browsing/settings, attempts and instructor feedback through focused branches; add bounded, explicitly requested AI review drafts after review/policy foundations, followed by seeded cross-role walkthroughs and release verification. Deterministic logical evidence, instructor-applied grading and independent grade/answer release remain authoritative. Genuine-account exposure follows later; this decision does not enable the demo or introduce automatic official AI grading.
+
 ## Purpose
 
 Build an interactive formal-logic learning platform as a public portfolio project visible to potential employers. Students should have a useful practice experience, and instructors should be able to create and assign logic problems and review assigned submissions.

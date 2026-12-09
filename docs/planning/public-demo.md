@@ -2,6 +2,8 @@
 
 Agreed for `009-chore-public-demo-and-portfolio`. This document separates intended behavior from implemented slices.
 
+Next hosted milestone — December 9, 2026: the [demo teaching-release plan](demo-teaching-release.md) coordinates the instructor/student/review UI branches, policy-aware AI review drafts, seeded submissions/walkthroughs and scoped hosted verification. The deployed practice-only sandbox stays separate until that release is ready. Existing isolation, role switching, reset/generation and expiration guarantees below remain requirements; AI requests and seeded work must respect them. Ordinary public account/billing access is not enabled by exposing the demo.
+
 ## Visitor experience
 
 Visitors start an isolated workspace containing a synthetic instructor and student, classrooms, reusable problems, a published assignment, and simulated billing state. They can explore either role without registering, supplying credentials, or receiving email. Switching roles preserves the same workspace, so an instructor-created assignment can be completed as its student. This is distinct from a real instructor's future Student view preview.

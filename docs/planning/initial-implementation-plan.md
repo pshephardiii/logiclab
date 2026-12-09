@@ -2,6 +2,8 @@
 
 Status: active plan; truth-table milestone implemented · October 12, 2026
 
+Current roadmap — December 9, 2026: the next substantial release is the [demo teaching flow and AI-assisted review](demo-teaching-release.md), following the deployed practice sandbox and separate portfolio. Start with a journey/UI inventory, then focused instructor, student and review branches, bounded AI assistance, seeded walkthroughs and scoped release preparation/verification. Genuine-account product audits remain a subsequent milestone. Historical branch proposals below retain their original context; assign new branch numbers only after checking current history.
+
 Product decisions: see [Product Direction](product-direction.md) for the agreed account roles, instructor preview, assigned-work privacy, truth-table interaction, exercise order, and future problem-set settings. Those decisions supersede any corresponding open questions below.
 
 Data direction: see [Data Design](data-design.md) for the reusable problem library, separate definitions and attempts, immutable problem versions, and proposed persistence model.
