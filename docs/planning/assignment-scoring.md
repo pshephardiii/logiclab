@@ -1,5 +1,7 @@
 # Assignment scoring
 
+Planned follow-up — December 14, 2026: [course grading and assignment-level adjustments](instructor-class-workspace.md#course-grading-modes) add a separate class aggregate using percentage assignment weights or total points. Existing per-problem allocations and frozen assignment evidence below remain the current implementation. Exclude ungraded/unsubmitted/pending assignments until explicitly graded, keep student aggregates released-only, and require reasons/history for new assignment overrides. Extra credit remains deferred; this plan does not widen current score bounds.
+
 Status: `019-feat-assignment-scoring`, single-model backend enabled. Instructor weight controls and frozen score presentation are implemented. This unreleased product does not retain a separate legacy grading workflow.
 
 ## One model for graded work
